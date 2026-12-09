@@ -1,0 +1,360 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository. `CLAUDE.md` imports this file, so
+keep it the single source of truth and every agent reads the same instructions.
+
+AngleSharp is a standards-driven HTML5 / CSS-selector / XML parser with a full W3C DOM for
+.NET. This repository is `AngleSharp.Core` — the parser, the DOM, the selector engine and the
+browsing-context machinery. Everything else is a plugin registered as a service:
+`AngleSharp.Css` (CSSOM), `AngleSharp.Io` (requesters, cookies), `AngleSharp.Js` (Jint
+binding), `AngleSharp.Xml`, `AngleSharp.XPath`, `AngleSharp.Diffing`. Changes here ripple
+into all of them.
+
+## Commands
+
+The orchestrator is Fallout (`build/Build.cs`), bootstrapped by `build.ps1` / `build.sh`
+(`build.cmd` forwards to either). Default target is `RunUnitTests`. Fallout is the maintained
+continuation of NUKE — the target model and the `[Parameter]` / `[Solution]` / `[GitHubActions]`
+attributes are unchanged, only the `Nuke.*` namespaces became `Fallout.*`. `.fallout/` holds the
+engine's config and temp output. Note `.gitignore` carries a bare `build` rule from a stale
+Python template, so the `build/` project directory is re-included by an explicit `!/build/`
+negation — do not drop it or the whole build project silently becomes untracked.
+
+```powershell
+.\build.ps1                        # restore, compile, run the full test suite
+.\build.ps1 -Target Compile        # other targets: Clean Restore Compile RunUnitTests
+.\build.ps1 -Target Package        #   CreatePackage Package PrePublish Publish
+```
+
+For the normal edit/test loop use the SDK directly — much faster than the Fallout bootstrap:
+
+```powershell
+dotnet build src/AngleSharp/AngleSharp.Core.csproj -f net10.0
+dotnet test src/AngleSharp.Core.Tests/AngleSharp.Core.Tests.csproj -f net10.0
+dotnet test src/AngleSharp.Core.Tests/AngleSharp.Core.Tests.csproj -f net10.0 --filter "FullyQualifiedName~CssSelector"
+dotnet test src/AngleSharp.Core.Tests/AngleSharp.Core.Tests.csproj -f net10.0 --filter "Name=NthChildWithOfSyntax"
+```
+
+- **Name a project or `src/AngleSharp.Core.sln`; there is nothing at the repository root to
+  build.** A bare `dotnet build` there fails with `MSB1003`, and the library's project file is
+  `src/AngleSharp/AngleSharp.Core.csproj` rather than the `AngleSharp.csproj` its directory and
+  its assembly name both suggest.
+- Always pass `-f net10.0` when iterating. On Windows the test project also targets `net462`
+  and `net472`, so omitting it runs everything three times. The library itself targets
+  `netstandard2.0;net8.0;net10.0` (plus `net462;net472` on Windows) — building the solution
+  without a `-f` builds all of them.
+- The test project targets the newest TFM only, so it builds at the .NET 10 `AnalysisLevel`.
+  Rules the older level did not enforce (CA2022 was the first) break the build there but not on
+  `net462`/`net472`.
+- `TreatWarningsAsErrors` is on (`src/Directory.Build.props`) — a warning breaks the build.
+  There is no separate lint step; the compiler plus `ConfigureAwaitChecker.Analyzer` is it.
+- `RunUnitTests` runs the suite **twice**, with `prefetched=false` and `prefetched=true`. That
+  variable is real here (`TestRuntime.UsePrefetchedTextSource`): it switches
+  `TestExtensions.ToHtmlDocument` between the `String` and the `ReadOnlyMemory<Char>` parser
+  overload, i.e. two different text-source implementations. Anything touching the tokenizer or
+  `Text/` must pass in both modes. To run the second mode from the SDK, set the environment
+  variable the switch actually reads — `$env:prefetched = 'true'` (`prefetched=true` on a
+  shell), which is `TestRuntime.UsePrefetchedTextSource`. Anything but the exact string
+  `true` is the default mode, so a run that was meant to be the second one and was spelled
+  `1` silently repeats the first.
+- Benchmarks (`src/AngleSharp.Benchmarks`, BenchmarkDotNet) — see *Performance* below.
+- `CHANGELOG.md` is the single version authority for a release: its top entry is parsed by
+  `ReleaseNotesParser` into the package version, the GitHub release body, and `-p:Version` for
+  the build, so it drives the assembly version too. `<Version>` in `src/Directory.Build.props`
+  is only the fallback for builds that bypass the Fallout script.
+- Do not head `CHANGELOG.md` with an `## Unreleased` marker or similar: `ReleaseNotesParser`
+  requires its first line to parse as SemVer, and a non-version heading aborts the Fallout
+  build. The top heading is the version currently *in flight*, not the last one shipped: it is
+  opened by the first change after a release, carrying that release's planned date and the
+  matching `<Version>` bump. So add new bullets under it even once that date has passed, and
+  leave opening the next heading to the maintainer.
+- Package versions live in `src/Directory.Packages.props` (CPM is on), so a `PackageReference`
+  in a csproj carries no `Version`. The package's own dependencies are generated by
+  `dotnet pack` from the csproj — `System.Text.Encoding.CodePages` lands only on the TFMs whose
+  condition selects it, so there is no nuspec to keep in sync with `TargetFrameworks`.
+- There is no `global.json`; the bootstrap scripts use the STS channel, CI installs 10.0.x.
+
+## Architecture
+
+### Configuration and browsing context
+
+`IConfiguration` is an immutable bag of services — either an instance or a
+`Func<IBrowsingContext, T>` creator (`Configuration.Default` lists the whole default set in one
+place). `ConfigurationExtensions` gives `With` / `Without` / `WithOnly`, each returning a new
+configuration. `BrowsingContext` is the browser-tab equivalent: it holds the service list,
+resolves `GetService<T>()` by walking that list, and **replaces a creator with its materialized
+instance in-place on first resolution**, so services are lazy and per-context.
+
+Almost everything is swappable through this mechanism: `IHtmlParser`, `ICssSelectorParser`, the
+element factories, `IDocumentLoader` / `IResourceLoader`, `IScriptingService` (AngleSharp.Js),
+`IStylingService` (AngleSharp.Css). A missing service means the feature is silently off —
+resource loading and navigation require `WithDefaultLoader()`, scripting requires a scripting
+service. Feature checks read the service list, so registering one widens behaviour elsewhere.
+
+### The HTML pipeline
+
+`TextSource` → `HtmlTokenizer` → `HtmlDomBuilder<TDocument, TElement>` → DOM.
+
+- `Html/Parser/HtmlTokenizer.cs` (~3000 lines) is the spec tokenizer state machine, built on
+  `Common/BaseTokenizer.cs` which owns the character buffer and position tracking.
+- `Html/Parser/HtmlDomBuilder.cs` (~4500 lines) is tree construction — insertion modes
+  (`HtmlTreeMode`), the open-element and active-formatting-element stacks, foster parenting,
+  the adoption agency algorithm. This file mirrors the spec section by section; when fixing a
+  parsing bug, find the corresponding spec step rather than patching symptoms.
+- Tokens are **structs** (`Html/Parser/Tokens/Struct/StructHtmlToken.cs`) whose names are
+  `StringOrMemory` slices into the source, not strings.
+
+The tree builder is generic over `IConstructableDocument` / `IConstructableElement`
+(`Html/Construction`). The real DOM is just one implementation of that contract, supplied by
+`HtmlDomConstructionFactory` via the `IHtmlElementConstructionFactory` service. The public
+generic entry point
+
+```csharp
+TDocument ParseDocument<TDocument, TElement>(TextSource source, TokenizerMiddleware? middleware = null)
+```
+
+lets a consumer run the full spec-correct parser into their own lightweight tree with no
+AngleSharp DOM objects at all. Keep tree-construction logic free of concrete DOM types — it
+must stay expressible through the `IConstructable*` interfaces.
+
+### The DOM
+
+The public surface is interfaces (`Dom/IElement.cs`, `Html/Dom/IHtml*Element.cs`, …); the
+implementations are `internal` and live in `Dom/Internal`, `Html/Dom/Internal`,
+`Svg/Dom`, `Mathml/Dom`. `Node` and `Element` are the base classes; `NodeFlags` marks
+spec-relevant traits (special elements, HTML-only, self-closing, …) that the parser consults.
+Collections such as `HtmlCollection` are **live** — they query on enumeration.
+
+`AngleSharp.Attributes` (`[DomName]`, `[DomConstructor]`, `[DomExposed]`, `[DomInitDict]`,
+`[DomPutForwards]`, …) annotates ~190 files with the official spec name of each type and
+member. Core itself does not read them: they are the contract `AngleSharp.Js` reflects over at
+runtime to build the entire JavaScript binding. Renaming a member without carrying its
+`[DomName]` along, or adding a DOM member without one, silently changes or omits the JS API.
+
+Mutation is observable through `MutationObserver` plus the internal `IAttributeObserver`
+service, which the parser uses on a fast path during construction.
+
+**Mutation logic belongs to the algorithm that decided a mutation happened, never to the node
+operation underneath it.** `Node.AddNode` / `InsertNode` / `RemoveNode` / `AppendText` /
+`InsertText`, `NamedNodeMap.FastAddItem` (behind `Element.AddAttribute` and `SetAttributes`) and
+`CharacterData.AppendData` / `InsertData` are the raw operations, and `HtmlDomBuilder` drives them
+directly while it builds a tree — so anything hung on them fires for every node, attribute and text
+run of a parsed document. `Node.ReplaceAll` / `InsertBefore` / `RemoveChild` / `ReplaceChild`, the
+attribute change steps behind `NamedNodeMap.NotifyChanged`, and `CharacterData.Replace` are the
+points that know a *mutation* occurred; a record, a transient observer or a version advance belongs
+there. A parse comes out the other side having triggered none of it — `Document.MutationVersion` is
+unchanged, which `MutationVersionTests` pins from both sides. Construction is not unobserved
+altogether: `Element.SetupElement` runs the `IAttributeObserver`s once over an element's whole
+attribute set, because a class list or an image source is structural rather than a notification.
+
+**`suppressObservers: true` does not mean "this mutation is invisible".** Three of those four call
+sites are aggregate-record patterns: `ReplaceAll` removes and inserts each child with the flag set
+and then queues **one** `ChildList` record for the whole replacement, and `ReplaceChild` and the
+fragment path in `InsertBefore` do the same. The flag means "do not report this *step*; the
+enclosing operation reports the whole thing". Two consequences, and the second is easy to get
+backwards:
+
+- Anything keyed on the flag has to sit where the record is queued, not in the mutator, or the
+  aggregate operation loses the effect its inner steps were suppressed for.
+- `InnerHtml` passes `suppressObservers: false`, so an `innerHTML` write **is** reported — by
+  `ReplaceAll`, once, rather than per child. Reasoning about it from the inner steps alone
+  concludes the opposite.
+
+The record itself costs an allocation per mutation, so `InsertBefore`, `RemoveChild`,
+`ReplaceChild`, the attribute change steps and `CharacterData.Replace` ask
+`Document.HasMutationObservers` before building one — `ReplaceAll` is the exception, since its two
+node lists are what its own loops iterate. The version advances either way: it is a promise to any
+reader, not to a registered observer.
+
+### CSS in core
+
+Only what `querySelector` needs: `Css/Parser` (`CssTokenizer`, `CssSelectorParser`,
+`CssSelectorConstructor`) compiles a selector string into the `ISelector` tree in
+`Css/Dom/Internal` (one small class per simple selector, composed by `ComplexSelector`,
+`CompoundSelector`, `ListSelector`). `ISelector.Match(element, scope)` is the hot path for every
+query. Specificity is `Priority`; `ISelectorVisitor` walks a parsed selector.
+
+Full stylesheet parsing and the CSSOM are **not** here — they live in AngleSharp.Css behind
+`IStylingService`. The attribute / pseudo-class / pseudo-element selector factories are
+services too, so plugins can add selectors core does not know.
+
+### IO and loading
+
+`Io/BaseLoader` with `DefaultDocumentLoader` / `DefaultResourceLoader`, `DefaultHttpRequester`,
+and one `Io/Processors/*RequestProcessor` per resource kind (script, stylesheet, image, frame,
+object, media). CORS, integrity and cookie hooks are interfaces. AngleSharp.Io replaces this
+stack with a `HttpClient`-based one.
+
+### Text sources
+
+`Text/TextSource` is a facade over two strategies:
+
+- `WritableTextSource` — accumulating and rewindable, backed by `CharArrayTextSource` /
+  `ReadOnlyMemoryTextSource` / `StringTextSource` depending on the input. Rewinding is what
+  makes the meta-charset restart path work.
+- `StreamingTextSource` — bounded forward-only decoding with a small lookback window for
+  tokenizer reconsumption, plus a provisional 1 KB prefix so the encoding can still change
+  before the source freezes (`StreamTextSourceMode.Bounded`).
+
+Encoding resolution is BOM → `EncodingMetaHandler` → restart with the new encoding.
+
+## Performance
+
+**Performance is a headline feature of this library, not an afterthought.** AngleSharp is
+benchmarked against HtmlAgilityPack and CsQuery and the README claims browser-class speed on
+real pages. Throughput *and* allocations both count: a change that costs allocations on the
+parse path is a regression even if wall time is unchanged. Recent history is largely perf work
+— an `O(n²)` fix for large plain-text runs, the bounded streaming source, attribute-observer
+dispatch during parsing, selector matching, URL parsing.
+
+Measure, do not assert:
+
+```powershell
+dotnet run -c Release --project src/AngleSharp.Benchmarks -f net8.0 -- --filter "*SelectorBenchmark*"
+dotnet run -c Release --project src/AngleSharp.Benchmarks -f net8.0 -- --list flat
+```
+
+`MemoryDiagnoser` is enabled on every benchmark class, so always report the allocation column
+alongside the timing. `SelectorBenchmark` and `StreamingTextSourceBenchmark` work offline off
+`page.html`, `ScanDataTextBenchmark` and `ComplexDocumentBenchmark` off synthetic input (the
+latter a generated 2 MB page that is far denser in elements than a real one, so its time is half
+GC and it weighs what a tree retains); `ParserBenchmark` fetches ~20 real sites and caches them
+under `temp/`, so it needs network on the first run - and BenchmarkDotNet evaluates its
+`ParamsSource` even when a `--filter` selects another class. `net472` is a
+benchmark target as well, and the framework-vs-core gap is where `#if`-guarded fast paths get
+lost — check both when touching them.
+
+**One before/after pair is not a measurement, and a six-round interval is not one either below
+about ±4 %.** Run the two arms out of two worktrees, alternate which goes first every round, and read
+the per-round *difference* rather than two summary means: this box drifts between processes by more
+than most changes are worth. Then calibrate before believing a small delta. An **A/A** of
+`MutationBenchmark` — two separately built worktrees of the *same* commit, six rounds — put
+`CreateElements` at −2.03 % [−4.09 %, +0.94 %] and `AppendChild` at −2.93 % [−5.97 %, +1.56 %], so
+anything inside roughly ±4 % on those rows is the row's own build-to-build spread and a bootstrap
+interval that excludes zero there means nothing. It means plenty at −10 % and −19 %, which is where
+the rows changed by the mutation-record gating landed.
+
+Techniques the codebase relies on; match them in new code:
+
+- **Slice, do not allocate strings.** `StringOrMemory` (`Common/`) wraps a
+  `ReadOnlyMemory<Char>` over the source so token names, attribute names and text runs cost
+  nothing until someone asks for a `String`. `OrdinalStringOrMemoryComparer` lets those slices
+  be dictionary keys directly.
+- **Pool buffers.** `BaseTokenizer` picks `ArrayPoolBuffer` when the source length is known
+  upfront (rented from `ArrayPool<Char>.Shared`, max capacity bounded by the source) and falls
+  back to `StringBuilderBuffer` otherwise. `StringBuilderPool` recycles builders process-wide
+  and is tunable (`MaxCount`, `SizeLimit`, `IsPoolingDisabled` for high-parallelism callers).
+- **Intern the well-known names.** `HtmlTagNameLookup` and `HtmlAttributesLookup` map a
+  freshly-scanned buffer back onto the `TagNames` / `AttributeNames` constants. Downstream code
+  then uses `ReferenceEquals` for zero-cost dispatch — `HtmlElementFactory.Create` has a
+  reference-equality fast path for the hottest tags before touching a dictionary. Do not break
+  that invariant by handing the parser non-interned names.
+- **Bulk-scan with spans.** `BaseTokenizer.ScanText` finds the next terminator of a `TextRun`
+  (data, raw text, quoted attribute value, comment, name, ...) with `IndexOfAny` and appends the
+  whole run at once instead of looping per character. Character-at-a-time loops over large runs
+  are exactly the shape that produced the last `O(n²)` bug. Only a string, memory or array source
+  is read this way; a stream is read per character, and `HtmlBulkScanningTests` holds the two
+  against each other - a state that starts scanning gets an input there.
+- **Share what repeats.** `Document.GetConstructionString` hands out one string for equal
+  attribute names, attribute values and short texts while a tree is built (`StringCache`, direct
+  mapped, dropped when loading finishes). Two thirds of the attribute values of a real page are
+  repeats.
+- **Guard newer BCL APIs, keep a real fallback.** `FrozenDictionary` (`HtmlElementFactory`,
+  `CssSelectorConstructor`) and `SearchValues` (`BaseTokenizer`) sit behind
+  `#if NET8_0_OR_GREATER` with a `Dictionary` / manual `IndexOfAny` alternative. `Span<T>`,
+  `Memory<T>` and `ArrayPool<T>` *are* available on every target — they arrive transitively via
+  `System.Text.Encoding.CodePages`, the library's only package dependency — so span-based code
+  needs no guard. `netstandard2.0` and `net462` are shipping targets, not an afterthought.
+- **No LINQ, no closures, no enumerator allocation on per-token / per-node / per-element
+  paths.** The tokenizer, tree builder and selector matchers are plain loops. LINQ is fine in
+  one-off setup code that feeds a static cache.
+- **Ordinal comparisons.** Use the `Is` / `Isi` extensions in `Text/StringExtensions.cs` rather
+  than `ToLower()` comparisons; they do not allocate. DOM names are case-sensitive where the
+  spec says so.
+- **Lazy per-instance state.** Fields such as `Element._classList` stay null until used; there
+  can be very many elements. When adding per-node state, ask what it costs on a document that
+  never touches it.
+- **Watch the AoT targets.** Issue #1252 was segfaults on Android under .NET AoT, fixed by
+  concretizing an interface call in `ClassSelector.Match` and by making the lazy `ClassList`
+  initialization `Interlocked`-safe. Devirtualization tricks and lazy fields on shared nodes
+  need to be both thread-safe and AoT-safe.
+- **Stay trim- and AOT-clean.** The library sets `IsAotCompatible` on its .NETCoreApp targets, so
+  the trim and AOT analyzers run on every build and a warning breaks it. Reflection over a
+  runtime type (`GetType().GetProperties()`, `Assembly.GetTypes()`) is what they reject: read
+  members off an annotated generic parameter instead (`ToDictionary<T>`), or use a fixed table
+  (`ElementInterfaceConstructors`). The analyzers only see the library itself — publishing a
+  small `PublishAot` console app against it is the end-to-end check.
+- **Untrusted input nests arbitrarily: never recurse once per level of it.** A stack overflow
+  cannot be caught and ends the process. Walk trees with an explicit stack (`DeepNestingTests`
+  pins the DOM members), or cap the depth where the input is parsed: selectors nest functions
+  at most `CssSelectorConstructor.MaxNestingDepth` (75, Firefox's limit) deep, because both
+  parsing and matching recurse per level (`SelectorNestingTests`). Test on a thread with a
+  small fixed stack, far past the depth that overflowed.
+
+`docs/general/04-Performance.md` holds the user-facing comparison numbers; update it when a
+change moves them materially.
+
+## Code conventions
+
+From `.github/CONTRIBUTING.md` and `.editorconfig` — several differ from typical modern C#:
+
+- `using` directives go **inside** the namespace declaration (newer file-scoped-namespace files
+  put them right after the namespace line — same effect).
+- Framework type names, not keywords: `String`, `Int32`, `Boolean`, `Object`.
+- Prefer `var` on the left-hand side wherever possible ("VIP" / RHS convention).
+- Always use statement blocks; blank line between two non-simple statements.
+- Be explicit about access modifiers.
+- `ConfigureAwait(false)` on every `await` — enforced by an analyzer, so omitting it fails the
+  build.
+- 4 spaces, LF, UTF-8, trimmed trailing whitespace; 2 spaces in `*.csproj`.
+- Nullable reference types are enabled for the library (not for the tests).
+- Older files use `#region Fields / ctor / Properties / Methods / Helpers`; match the file you
+  are editing rather than converting it.
+- Comments explain *why* a non-obvious construct exists (spec step, fast path, AoT workaround).
+  Keep that density — do not narrate what the code already says.
+
+## Tests
+
+NUnit 3 (classic model: `Assert.AreEqual`), everything in `src/AngleSharp.Core.Tests`.
+
+The idiomatic test parses through the string extensions rather than constructing a parser:
+
+```csharp
+var document = "<div class='note'>text</div>".ToHtmlDocument();
+Assert.AreEqual(1, document.QuerySelectorAll(".note").Length);
+```
+
+- `String.ToHtmlDocument(config?, onError?)` / `.ToHtmlFragment(context)` in
+  `TestExtensions.cs`; `Configuration` helpers there add mock requesters, scripting or
+  resource loading (`WithMockRequester`, `WithVirtualRequester`, `WithScripting`).
+- `Mocks/` has the substitutes for anything external — `MockRequester`, `VirtualRequester`,
+  `CallbackScriptEngine`, `StandingEventLoop`. Prefer them over hitting the network.
+- Tests that genuinely need network call `Helper.IsNetworkAvailable()`, which reports
+  `Inconclusive` rather than failing; `Helper.IsFramework(...)` does the same for TFM-specific
+  tests.
+- **Large parts of the suite are generated** from the official spec suites by the scripts in
+  `src/TestGeneration` (`generate.linq` for LINQPad, `generator.js` for the JS ones) out of
+  html5lib `.dat` files and W3C JSON fixtures: `Html/TreeConstruction.cs` (~3400 lines),
+  `Css/CssW3CSelector.cs` (~6900 lines), the `Validity*` files, `Html/HtmlEntity.cs`. Do not
+  hand-edit those — change the fixture or the generator and regenerate. Do not read them
+  wholesale either; grep for the case you need.
+- `Vulnerabilities/` holds regression tests for reported security issues; a security fix
+  belongs there.
+- Every behavioural change wants a test, and per CONTRIBUTING the test should come from the
+  W3C/WHATWG specification or the html5lib suite where one exists.
+
+## Repository notes
+
+`.editorconfig`, `.gitignore`, `.gitattributes`, `.github/*`, `build.ps1`, `build.sh` and
+`LICENSE` originally came from the `AngleSharp.GitBase` repository. That repository is archived
+(last pushed June 2021), so there is no sync to preserve — edit these files here like any other.
+
+CI (`.github/workflows/ci.yml`) builds on Linux and Windows; on Windows it selects the Fallout
+target from the branch (`main` → `Publish`, `devel` → `PrePublish`, otherwise the default). It
+invokes the bootstrap scripts only, so it needs no changes when the build engine is swapped.
+`CONTRIBUTING.md` asks for feature branches (`feature/#777` or `issue-777`) and pull requests
+against `devel`; `main` is reserved for releases. Release-worthy changes get a `CHANGELOG.md`
+line under the top version heading.
+
+User-facing documentation lives in `docs/` (`docs/README.md` is the index) and is published
+separately — keep it in sync when public API or behaviour changes.

@@ -1,0 +1,49 @@
+{
+	"name": "wpgraphql-monorepo",
+	"private": true,
+	"packageManager": "npm@10.8.2",
+	"description": "Monorepo for WPGraphQL and official extensions",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/wp-graphql/wp-graphql.git"
+	},
+	"workspaces": [
+		"plugins/*",
+		"websites/*"
+	],
+	"engines": {
+		"node": ">=22.22.1",
+		"npm": ">=10"
+	},
+	"scripts": {
+		"build": "turbo run build",
+		"format": "wp-scripts format",
+		"start": "turbo run start",
+		"test": "turbo run test",
+		"test:scripts": "node scripts/extract-release-version-info.test.js && node scripts/extract-upgrade-notice.test.js && node scripts/update-upgrade-notice.test.js && node scripts/update-version-constants.test.js && node scripts/update-readme-changelog.test.js && node scripts/reconcile-release-manifest.test.js && node scripts/discard-timestamp-only-changes.test.js && node scripts/sync-board-from-prs.test.js && node scripts/check-php-conventions.test.js && node scripts/hooks/generate-hook-docs.test.js && node scripts/hooks/replace-legacy-hook-versions.test.js && node scripts/functions/generate-function-docs.test.js && node scripts/recipes/recipe-relations.test.js && node scripts/recipes/generate-recipe-docs.test.js",
+		"hooks:generate": "node scripts/hooks/generate-hook-docs.js",
+		"hooks:check-legacy": "node scripts/hooks/check-legacy-coverage.js",
+		"functions:generate": "node scripts/functions/generate-function-docs.js",
+		"recipes:generate": "node scripts/recipes/generate-recipe-docs.js",
+		"recipes:migrate-wp": "node scripts/recipes/migrate-recipes-from-wp.js",
+		"lint": "turbo run lint",
+		"zip": "turbo run zip",
+		"zip:wp-graphql": "composer -d plugins/wp-graphql run-script build-plugin",
+		"wp-env": "wp-env",
+		"wp-env:start": "wp-env start",
+		"wp-env:stop": "wp-env stop",
+		"wp-env:destroy": "wp-env destroy",
+		"postinstall": "patch-package",
+		"prepare": "husky install"
+	},
+	"devDependencies": {
+		"@wordpress/env": "12.0.0",
+		"@wordpress/prettier-config": "^4.57.0",
+		"@wordpress/scripts": "^27.9.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^17.6.1",
+		"patch-package": "8.0.1",
+		"turbo": "^2.11.11",
+		"turndown": "^7.2.5"
+	}
+}

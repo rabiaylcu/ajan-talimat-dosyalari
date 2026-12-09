@@ -1,0 +1,24 @@
+{
+  "scripts": {
+    "prepare": "husky",
+    "setup:python": "node scripts/run-py.js -m pip install -r requirements.txt",
+    "preview": "node scripts/run-py.js scripts/preview.py"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-conventional": "^21.2.4",
+    "@prettier/plugin-php": "^0.26.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.1",
+    "prettier": "^3.10.1",
+    "prettier-plugin-sql-cst": "^0.25.1"
+  },
+  "lint-staged": {
+    "*.{js,ts,php,sql,md}": "prettier --write",
+    "*.py": "node scripts/run-py.js -m black -S",
+    "*.{c,cpp,java}": "node scripts/run-py.js run_format.py --clang-format",
+    "*.go": "node scripts/run-py.js run_format.py --gofmt",
+    "*.rs": "rustfmt --edition 2021"
+  },
+  "packageManager": "pnpm@12.18.0"
+}

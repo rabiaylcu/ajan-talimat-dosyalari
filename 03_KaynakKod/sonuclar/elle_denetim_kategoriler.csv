@@ -1,0 +1,16 @@
+Genel bakış,Derleme/çalıştırma,Test,Mimari/yapı,Kod stili,Git/PR süreci,Güvenlik,Performans,Hata ayıklama,Bağımlılık/ortam,depo,dosya
+1,1,1,1,1,0,0,0,0,0,projectdiscovery/nuclei,CLAUDE.md
+1,1,1,1,1,1,0,0,1,1,HKUDS/LightRAG,AGENTS.md
+0,1,1,1,0,1,0,0,0,1,ScrapeGraphAI/Scrapegraph-ai,AGENTS.md
+0,1,1,1,1,0,0,1,0,0,microsoft/garnet,.github/copilot-instructions.md
+0,1,1,0,1,1,1,0,0,1,earendil-works/pi,AGENTS.md
+1,1,1,1,0,0,0,0,0,0,pocoproject/poco,AGENTS.md
+0,0,0,0,0,1,0,0,0,0,dotnet/maui,AGENTS.md
+1,1,1,1,1,1,0,0,1,0,denoland/deno,CLAUDE.md
+0,0,0,0,0,1,0,0,0,0,PaulWoitaschek/Voice,AGENTS.md
+0,1,0,1,0,0,0,0,0,0,topoteretes/cognee,AGENTS.md
+1,1,1,1,0,1,0,1,0,0,pingdotgg/t3code,AGENTS.md
+1,0,0,0,0,1,0,1,0,0,phan/phan,.github/copilot-instructions.md
+0,0,0,0,0,0,0,0,0,0,google/benchmark,AGENTS.md
+0,0,1,1,0,0,0,0,0,0,ReactiveX/rxjs,AGENTS.md
+0,0,0,0,0,1,0,0,0,0,microsoft/winget-cli,AGENTS.md

@@ -1,0 +1,31 @@
+depo,dosya,tur,referans,gecmis,son_iz,sira,karar,gerekce
+LFDT-web3j/web3j,AGENTS.md,yol,integration-tests/src/test/java/org/web3j/protocol/scenarios/HumanStandardTokenIT.java,silinmis_tasinmis,2021-01-22T12:19:47Z,1,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+colinhacks/zod,AGENTS.md,yol,packages/zod/src/v4/classic/tests/string.test.ts,silinmis_tasinmis,2026-09-13T18:47:12Z,2,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+Automattic/harper,AGENTS.md,yol,packages/web/src/routes/docs/contributors/introduction/+page.md,silinmis_tasinmis,2026-11-04T22:06:37Z,3,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+prisma/orm,AGENTS.md,yol,.claude/rules,silinmis_tasinmis,2026-07-17T06:44:18Z,4,Yanlış pozitif,Yol bilerek anılıyor (izlenmeyen dizin açıklaması)
+wxxsfxyzm/InstallerX-Revived,AGENTS.md,yol,app/src/main/java/com/rosan/installer/di,silinmis_tasinmis,2026-10-17T13:58:32Z,5,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+Automattic/harper,AGENTS.md,yol,packages/web/src/routes/docs/integrations/chrome-extension/+page.md,silinmis_tasinmis,2026-11-04T22:06:37Z,6,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+eythaann/Seelen-UI,AGENTS.md,yol,src/ui/launcher,silinmis_tasinmis,2025-10-30T09:03:47Z,7,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+withastro/astro,AGENTS.md,yol,packages/runtime/src/internal/core/errors/errors-data.ts,silinmis_tasinmis,2026-11-27T17:42:48Z,8,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+multica-ai/multica,AGENTS.md,yol,apps/desktop/src/renderer/src/stores/window-overlay-store.ts,silinmis_tasinmis,2026-11-11T07:10:40Z,9,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+spacedriveapp/spacedrive,AGENTS.md,yol,apps/ios,silinmis_tasinmis,2026-03-27T07:38:27Z,10,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+Clash-Projects/LastWave-Native,AGENTS.md,yol,app/src/test/java/com/lastwave/app,silinmis_tasinmis,2026-11-29T04:27:10Z,11,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+microsoft/garnet,.github/copilot-instructions.md,yol,test/Garnet.test.cluster,silinmis_tasinmis,2026-05-13T23:47:52Z,12,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+koodo-reader/koodo-reader,AGENTS.md,yol,src/store/actions,silinmis_tasinmis,2026-10-25T01:39:01Z,13,Yanlış pozitif,Bilerek olumsuz atıf ('artık kullanılmıyor')
+medusajs/medusa,AGENTS.md,yol,packages/admin/dashboard/src/i18n/translations/en.json,silinmis_tasinmis,2026-11-30T06:46:26Z,14,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+dmtrKovalenko/fff,AGENTS.md,yol,lua/fff/picker_ui.lua,silinmis_tasinmis,2026-06-04T19:08:46Z,15,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+router-for-me/CLIProxyAPI,AGENTS.md,yol,internal/api/modules/amp,silinmis_tasinmis,2026-06-14T12:31:00Z,16,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+supabase/supabase,AGENTS.md,yol,supabase/functions/common/database-types.ts,silinmis_tasinmis,2026-02-17T07:11:46Z,17,Yanlış pozitif,Üretilen çıktı dosyası
+elastic/logstash,AGENTS.md,yol,logstash-core/src/main/java/org/logstash/execution/WorkerLoop.java,silinmis_tasinmis,2023-04-04T08:07:15Z,18,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+activepieces/activepieces,CLAUDE.md,yol,packages/server/api/src/app/ee/helper/appearance-helper.ts,silinmis_tasinmis,2026-06-21T13:40:18Z,19,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+langflow-ai/langflow,AGENTS.md,yol,src/backend/base/langflow/components,silinmis_tasinmis,2026-05-18T17:36:56Z,20,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+10miaomiao/bilimiao2,AGENTS.md,yol,bilimiao-comm/src/commonMain/kotlin/com/a10miaomiao/bilimiao/comm/entity,silinmis_tasinmis,2026-11-12T17:58:05Z,21,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+eythaann/Seelen-UI,AGENTS.md,yol,libs/widgets-shared,silinmis_tasinmis,2026-04-11T13:25:33Z,22,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+markedjs/marked,AGENTS.md,yol,man/marked.1,silinmis_tasinmis,2023-09-09T23:51:42Z,23,Yanlış pozitif,Bilerek olumsuz atıf ('commit etme')
+Automattic/harper,AGENTS.md,yol,packages/web/src/routes/docs/contributors/local-stats/+page.md,silinmis_tasinmis,2026-11-04T22:06:37Z,24,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+komikku-app/komikku,AGENTS.md,yol,app/src/main/java/eu/kanade/tachiyomi/di/AppModule.kt,silinmis_tasinmis,2026-10-11T19:23:13Z,25,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+Budibase/budibase,CLAUDE.md,yol,packages/server/src/automations/tests/utilities/AutomationTestBuilder.ts,silinmis_tasinmis,2026-07-28T09:01:31Z,26,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+2dust/v2rayNG,AGENTS.md,yol,V2rayNG/app/src/main/java/com/v2ray/ang/ui,silinmis_tasinmis,2026-11-28T06:29:15Z,27,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+maxrave-dev/SimpMusic,CLAUDE.md,yol,composeApp/src/commonMain/kotlin/com/maxrave/simpmusic/ui/icon,silinmis_tasinmis,2026-10-31T13:20:39Z,28,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+alibaba/page-agent,AGENTS.md,yol,src/config,silinmis_tasinmis,2025-12-01T12:11:12Z,29,Doğru (bayat),"Yol geçmişte vardı, artık yok; talimat güncel değil"
+koel/koel,.github/copilot-instructions.md,yol,app/Http/Kernel.php,silinmis_tasinmis,2025-06-20T18:30:45Z,30,Yanlış pozitif,Bilerek olumsuz atıf ('artık yok')

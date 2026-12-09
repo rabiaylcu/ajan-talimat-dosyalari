@@ -1,0 +1,61 @@
+[project]
+name = "uiautomator2"
+dynamic = ["version"]
+description = "uiautomator for android device"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "codeskyblue", email = "codeskyblue@gmail.com" }]
+requires-python = ">=3.8"
+dependencies = [
+    "requests",
+    "lxml",
+    "adbutils>=2.11.0,<3",
+    "Pillow",
+    "retry2>=0.9.5,<0.10",
+    "click",
+    "importlib-resources; python_version < '3.9'",
+]
+
+[project.urls]
+Homepage = "https://github.com/openatx/uiautomator2"
+
+[project.scripts]
+uiautomator2 = "uiautomator2.__main__:main"
+u2cli = "uiautomator2.agent_cli.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.1.1",
+    "isort>=5.13.2",
+    "pytest-cov>=4.1.0",
+    "ipython",
+    "coverage>=7.6.0",
+]
+
+[build-system]
+# hatch-vcs (setuptools-scm) is used instead of uv-dynamic-versioning because
+# its build requirements install on Python 3.8: uv-dynamic-versioning needs
+# >=3.10, which made `uv sync` unsatisfiable on the 3.8 CI legs.
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+# Tags are unprefixed (3.7.1) and lightweight; setuptools-scm reads both.
+# post-release keeps the 3.7.1.post12 style version between tags.
+version_scheme = "post-release"
+
+[tool.hatch.build.targets.wheel]
+packages = ["uiautomator2"]
+
+[tool.pytest.ini_options]
+# server/ is a gradle project with its own pytest e2e suite that needs a real
+# device, it must not be picked up by a bare `pytest` at the repository root.
+# The rest mirrors pytest's defaults.
+norecursedirs = ["server", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}"]
+
+[tool.isort]
+# keep the imported Android sources as they were in the old server repository
+skip = ["server"]
