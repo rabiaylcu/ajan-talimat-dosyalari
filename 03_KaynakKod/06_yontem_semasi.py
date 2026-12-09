@@ -19,8 +19,8 @@ ADIMLAR = [
     ("5. Analiz", "Wilson GA, χ², MWU\nCliff δ, Fisher\nlojistik regresyon\nAS1 · AS2 · AS3"),
 ]
 fig, ax = plt.subplots(figsize=(8.2, 1.9))
-ax.set_xlim(0, 10); ax.set_ylim(0, 2); ax.axis("off")
-w, gap = 1.78, 0.25
+ax.set_xlim(0, 10.12); ax.set_ylim(0, 2); ax.axis("off")
+w, gap = 1.88, 0.15
 for i, (bas, ic) in enumerate(ADIMLAR):
     x = 0.05 + i * (w + gap)
     ax.add_patch(FancyBboxPatch((x, 0.1), w, 1.75, boxstyle="round,pad=0.02,rounding_size=0.08",
