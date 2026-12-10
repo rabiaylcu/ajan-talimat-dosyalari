@@ -6,7 +6,7 @@ Yapay zekâ kodlama ajanlarının okuduğu talimat dosyaları (AGENTS.md, CLAUDE
 
 - **AS1, benimseme:** Depoların %41,0'ının kökünde en az bir talimat dosyası vardır. AGENTS.md %34,1, CLAUDE.md %19,3.
 - **AS2, köken:** Bağımsız dosyaların %10,2'si araçların /init şablonuyla başlamıştır; bu oran CLAUDE.md'de %40,7'dir.
-- **AS3, bakım ve bayatlık:** Dosyaların %47,1'i yapay zekâ ortak yazarlı commit almıştır. Atıf içeren dosyaların %15,3'ü depodan silinmiş ya da taşınmış yollara işaret etmektedir.
+- **AS3, bakım ve bayatlık:** Dosyaların %47,1'i yapay zekâ ortak yazarlı commit almıştır. Atıf içeren dosyaların %15,3'ü depodan silinmiş ya da taşınmış yollara ya da depoda bulunmayan komutlara işaret etmektedir.
 
 ## Klasör yapısı
 ```text
