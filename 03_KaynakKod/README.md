@@ -30,7 +30,7 @@ Adım 1–3 ve 4b GitHub API kotası kullanır (saatte 5000 istek; toplam yakla�
 - Depoların %41,0'ında kökte en az bir talimat dosyası var. AGENTS.md %34,1, CLAUDE.md %19,3.
 - Bağımsız dosyaların %10,2'si /init şablonuyla başlamış; CLAUDE.md'de bu oran %40,7.
 - Dosyaların %47,1'i en az bir YZ ortak yazarlı commit almış.
-- Atıf içeren dosyaların %15,3'ü silinmiş/taşınmış yollara işaret ediyor.
+- Atıf içeren dosyaların %15,3'ü silinmiş/taşınmış yollara ya da depoda bulunmayan komutlara işaret ediyor.
 
 ## GitHub
 Bu klasörün kod, veri ve sonuç kopyası: https://github.com/rabiaylcu/ajan-talimat-dosyalari
