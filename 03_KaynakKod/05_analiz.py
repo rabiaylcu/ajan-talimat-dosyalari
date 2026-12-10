@@ -3,6 +3,7 @@
 Çıktılar: sonuclar/analiz_ozeti.json, sonuclar/tablo*.csv/.md, 04_Gorseller/Sekil*.png
 """
 import json
+import locale
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -21,6 +22,10 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.edgecol
                      "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
                      "grid.color": "#ececec", "grid.linewidth": 0.6, "axes.axisbelow": True,
                      "savefig.dpi": 220, "savefig.bbox": "tight"})
+# Eksenlerde ve etiketlerde Türkçe ondalık virgülü
+locale.setlocale(locale.LC_NUMERIC, "tr_TR.UTF-8")
+plt.rcParams["axes.formatter.use_locale"] = True
+virgul = lambda x: str(x).replace(".", ",")
 KISA = {"CLAUDE.md": "CLAUDE.md", "AGENTS.md": "AGENTS.md", "GEMINI.md": "GEMINI.md",
         ".github/copilot-instructions.md": "copilot-instr.", ".cursorrules": ".cursorrules",
         ".windsurfrules": ".windsurfrules"}
@@ -92,7 +97,7 @@ ax.barh(d2["dil"], d2["oran"], color=RENK[0], height=0.62)
 ax.errorbar(d2["oran"], d2["dil"], xerr=[[p - lo for p, lo, _ in ci], [hi - p for p, _, hi in ci]],
             fmt="none", ecolor=IKINCIL, elinewidth=0.9, capsize=2)
 for y, (v, n) in enumerate(zip(d2["oran"], d2["n"])):
-    ax.text(ci[y][2] + 1.0, y, f"%{v:.1f}", va="center", fontsize=8, color=METIN)
+    ax.text(ci[y][2] + 1.0, y, f"%{virgul(f'{v:.1f}')}", va="center", fontsize=8, color=METIN)
 ax.set_xlabel("Kökte en az bir talimat dosyası olan depoların oranı (%)")
 ax.set_xlim(0, max(d2["oran"]) * 1.35); ax.grid(axis="y", visible=False)
 fig.savefig(GORSEL / "Sekil3_Dil_Benimseme.png"); plt.close(fig)
@@ -102,7 +107,7 @@ fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.9), gridspec_kw={"width_ratios": [
 t1d = pd.DataFrame(t1).sort_values("Oran (%)")
 axs[0].barh([KISA[b] for b in t1d["Biçim"]], t1d["Oran (%)"], color=RENK[0], height=0.6)
 for y, v in enumerate(t1d["Oran (%)"]):
-    axs[0].text(v + 0.3, y, f"%{v}", va="center", fontsize=8)
+    axs[0].text(v + 0.3, y, f"%{virgul(v)}", va="center", fontsize=8)
 axs[0].set_xlabel("Depoların oranı (%)"); axs[0].grid(axis="y", visible=False)
 axs[0].set_title("(a) Biçimlere göre benimseme", fontsize=9, loc="left")
 bs = agac.loc[agac.herhangi, "bicim_sayisi"].clip(upper=4).value_counts().sort_index()
@@ -197,7 +202,7 @@ kb = pd.DataFrame(kok_bicim)
 kb = kb[kb["n"] >= 10].sort_values("Oran (%)")
 axs[0].barh([f"{KISA[b]} (n={n})" for b, n in zip(kb["Biçim"], kb["n"])], kb["Oran (%)"], color=RENK[1], height=0.55)
 for y, v in enumerate(kb["Oran (%)"]):
-    axs[0].text(v + 0.8, y, f"%{v}", va="center", fontsize=8)
+    axs[0].text(v + 0.8, y, f"%{virgul(v)}", va="center", fontsize=8)
 axs[0].set_xlabel("İlk sürümü araç şablonuyla (/init) başlayan %")
 axs[0].set_title("(a) Köken", fontsize=9, loc="left"); axs[0].grid(axis="y", visible=False)
 axs[0].set_xlim(0, max(kb["Oran (%)"].max() * 1.3, 10))
