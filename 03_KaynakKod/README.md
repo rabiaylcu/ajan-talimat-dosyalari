@@ -33,4 +33,4 @@ Adım 1–3 ve 4b GitHub API kotası kullanır (saatte 5000 istek; toplam yakla�
 - Atıf içeren dosyaların %15,3'ü silinmiş/taşınmış yollara işaret ediyor.
 
 ## GitHub
-Bu klasörün kod, veri ve sonuç kopyası: https://github.com/rabiaylcu/ajan-talimat-dosyalari (özel repo)
+Bu klasörün kod, veri ve sonuç kopyası: https://github.com/rabiaylcu/ajan-talimat-dosyalari
